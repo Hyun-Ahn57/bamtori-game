@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>밤톨이 잡기 | 밤참상회</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    color: #2f2b28;
+    display: flex; flex-direction: column; align-items: center; overflow: hidden;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  body { background: linear-gradient(#141c3d 0%, #1f2a4f 55%, #2c3866 100%); }
+  #sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  #sky svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .star { position: absolute; border-radius: 50%; background: #f2e6c9; animation: twinkle var(--d) ease-in-out infinite; animation-delay: var(--delay); }
+  .sparkle { position: absolute; width: 12px; height: 12px; animation: twinkle var(--d) ease-in-out infinite; animation-delay: var(--delay); }
+  @keyframes twinkle { 0%,100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+  .cloud { position: absolute; animation: drift var(--d) linear infinite alternate; }
+  @keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+  .shoot { position: absolute; top: 12%; left: 10%; width: 90px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(242,230,201,0), #f2e6c9); opacity: 0; transform: rotate(18deg);
+    animation: shoot 7s ease-in infinite; animation-delay: 2s; }
+  @keyframes shoot { 0%, 88% { opacity: 0; translate: 0 0; } 90% { opacity: 1; } 100% { opacity: 0; translate: 220px 72px; } }
+  header { position: relative; width: 100%; max-width: 480px; padding: 16px 20px 8px; display: flex; justify-content: space-between; }
+  .stat { background: #f7f0e6; border-radius: 14px; padding: 10px 16px; min-width: 120px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .stat small { display: block; font-size: 13px; color: #7a6f63; }
+  .stat b { font-size: 28px; }
+
+  /* 커다란 구절판 하나: 팔각 테두리 + 3x3 칸막이 */
+  #moon { position: fixed; top: 96px; right: 9%; width: 78px; height: 78px; pointer-events: none; }
+  #tray {
+    --cut: 22%;
+    position: relative; width: min(94vw, 460px); aspect-ratio: 1; margin: auto 0;
+    background: #2f2420;
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  }
+  #plate {
+    position: absolute; inset: 3.2%; background: #f7f0e6;
+    clip-path: polygon(21% 0, 79% 0, 100% 21%, 100% 79%, 79% 100%, 21% 100%, 0 79%, 0 21%);
+  }
+  .divider { position: absolute; background: #2f2420; }
+  .divider.v { top: 0; bottom: 0; width: 2.4%; }
+  .divider.h { left: 0; right: 0; height: 2.4%; }
+  #board {
+    position: absolute; inset: 3.2%;
+    clip-path: polygon(21% 0, 79% 0, 100% 21%, 100% 79%, 79% 100%, 21% 100%, 0 79%, 0 21%);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  }
+  .hole { position: relative; }
+  .clip { position: absolute; left: 4%; right: 4%; top: 4%; bottom: 4%; overflow: hidden; z-index: 1; }
+  .mole {
+    position: absolute; left: 16%; width: 68%; height: 92%; top: 100%;
+    transition: top .12s ease-out; cursor: pointer;
+  }
+  .hole.up .mole { top: 20%; }
+  .hole:nth-child(7) .mole { left: 25%; }
+  .hole:nth-child(9) .mole { left: 7%; }
+  .hole:nth-child(7).up .mole, .hole:nth-child(9).up .mole { top: 12%; }
+  .mole svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .face-hit, .spark { display: none; }
+  .hole.hit .face-normal { display: none; }
+  .hole.hit .face-hit, .hole.hit .spark { display: inline; }
+  .hole.hit .mole { transform: rotate(-6deg); }
+
+  #overlay {
+    position: fixed; inset: 0; background: rgba(15,20,40,.6);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+  }
+  .card { background: #f7f0e6; border-radius: 20px; padding: 26px 24px; width: min(86vw, 360px); text-align: center; }
+  .card svg { width: 96px; height: 104px; }
+  .card h1 { margin: 6px 0 8px; font-size: 26px; }
+  .card p { margin: 0 0 20px; font-size: 16px; color: #7a6f63; line-height: 1.55; }
+  button { font: inherit; font-size: 20px; font-weight: 700; border: 0; border-radius: 14px; padding: 14px 28px; background: #c86b4a; color: #fff; box-shadow: 0 4px 0 #9a4f34; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a4f34; }
+  .coupon {
+    position: relative; margin: 4px 0 18px; padding: 18px 16px 16px; border-radius: 14px;
+    background: #fffaf2; border: 2.5px dashed #c86b4a; text-align: center;
+  }
+  .coupon::before, .coupon::after {
+    content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px;
+    border-radius: 50%; background: #f7f0e6; border: 2.5px dashed #c86b4a;
+  }
+  .coupon::before { left: -13px; clip-path: inset(0 0 0 50%); }
+  .coupon::after { right: -13px; clip-path: inset(0 50% 0 0); }
+  .coupon small { display: block; font-size: 13px; color: #9a4f34; letter-spacing: .08em; }
+  .coupon strong { display: block; font-size: 24px; margin: 6px 0 4px; color: #2f2b28; }
+  .coupon .code { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 8px; background: #2f2420; color: #f2d488; font-size: 14px; letter-spacing: .1em; }
+  #soundBtn {
+    align-self: center; width: 48px; height: 48px; padding: 0; border-radius: 50%;
+    background: #f7f0e6; box-shadow: 0 3px 0 rgba(0,0,0,.3); display: grid; place-items: center;
+  }
+  #soundBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  #soundBtn svg { width: 24px; height: 24px; }
+  #soundBtn .off { display: none; }
+  #soundBtn.muted .on { display: none; }
+  #soundBtn.muted .off { display: inline; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="sky">
+    <svg class="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g transform="translate(0 60)">
+      <path d="M0 600 L40 560 L70 585 L120 520 L165 575 L200 548 L250 590 L300 530 L345 572 L400 545 L400 900 L0 900 Z" fill="#3a4884"/>
+      <path d="M0 600 L40 560 L70 585 L120 520 L165 575 L200 548 L250 590 L300 530 L345 572 L400 545" fill="none" stroke="#6f7fc0" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M0 665 C40 640 70 610 110 628 C150 646 175 600 225 612 C270 624 300 650 340 628 C365 615 385 622 400 630 L400 900 L0 900 Z" fill="#26316a"/>
+      <path d="M0 665 C40 640 70 610 110 628 C150 646 175 600 225 612 C270 624 300 650 340 628 C365 615 385 622 400 630" fill="none" stroke="#4d5ba0" stroke-width="2"/>
+      <path d="M0 730 C80 700 140 724 210 706 C280 690 340 716 400 700 L400 900 L0 900 Z" fill="#151b3a"/>
+      </g>
+    </svg>
+    <div class="cloud" style="left:-6%; top:20%; width:150px; --d:9s"><svg viewBox="0 0 160 70"><g fill="#3a4a80"><circle cx="40" cy="42" r="24"/><circle cx="72" cy="30" r="28"/><circle cx="106" cy="40" r="22"/><rect x="18" y="42" width="112" height="22" rx="11"/></g><g fill="none" stroke="#5a6aa8" stroke-width="3" stroke-linecap="round"><path d="M60 34 a10 10 0 1 1 14 10 a5 5 0 1 1 -2 -8"/><path d="M98 44 a8 8 0 1 1 10 8"/><path d="M30 52 q30 8 60 0 q20 -6 40 2"/></g></svg></div>
+    <div class="cloud" style="right:-8%; top:42%; width:120px; opacity:.85; --d:11s"><svg viewBox="0 0 160 70"><g fill="#3a4a80"><circle cx="40" cy="42" r="24"/><circle cx="72" cy="30" r="28"/><circle cx="106" cy="40" r="22"/><rect x="18" y="42" width="112" height="22" rx="11"/></g><g fill="none" stroke="#5a6aa8" stroke-width="3" stroke-linecap="round"><path d="M60 34 a10 10 0 1 1 14 10 a5 5 0 1 1 -2 -8"/><path d="M98 44 a8 8 0 1 1 10 8"/><path d="M30 52 q30 8 60 0 q20 -6 40 2"/></g></svg></div>
+    <div class="cloud" style="left:4%; top:72%; width:110px; opacity:.7; --d:13s"><svg viewBox="0 0 160 70"><g fill="#3a4a80"><circle cx="40" cy="42" r="24"/><circle cx="72" cy="30" r="28"/><circle cx="106" cy="40" r="22"/><rect x="18" y="42" width="112" height="22" rx="11"/></g><g fill="none" stroke="#5a6aa8" stroke-width="3" stroke-linecap="round"><path d="M60 34 a10 10 0 1 1 14 10 a5 5 0 1 1 -2 -8"/><path d="M98 44 a8 8 0 1 1 10 8"/><path d="M30 52 q30 8 60 0 q20 -6 40 2"/></g></svg></div>
+    <div class="shoot"></div>
+  </div>
+  <header>
+    <div class="stat"><small>점수</small><b id="score">0</b></div>
+    <button id="soundBtn" aria-label="소리 켜기/끄기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#2f2b28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9h4l5-4v14l-5-4H4z" fill="#2f2b28"/>
+        <g class="on"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></g>
+        <g class="off"><path d="M16 9l5 6M21 9l-5 6"/></g>
+      </svg>
+    </button>
+    <div class="stat"><small>남은 시간</small><b id="time">30</b></div>
+  </header>
+
+  <svg id="moon" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M62 12 A40 40 0 1 0 62 88 A32 32 0 0 1 62 12 Z" fill="#f2d488"/>
+  </svg>
+
+  <div id="tray">
+    <div id="plate">
+      <div class="divider v" style="left: calc(33.333% - 1.2%)"></div>
+      <div class="divider v" style="left: calc(66.667% - 1.2%)"></div>
+      <div class="divider h" style="top: calc(33.333% - 1.2%)"></div>
+      <div class="divider h" style="top: calc(66.667% - 1.2%)"></div>
+    </div>
+    <div id="board"></div>
+  </div>
+
+  <div id="overlay">
+    <div class="card">
+      <div id="cardChar"></div>
+      <h1 id="title">밤톨이 잡기</h1>
+      <div id="coupon" class="coupon hidden"></div>
+      <p id="msg">구절판 칸에서 쏙 나오는 밤톨이를<br>30초 동안 최대한 많이 잡아 보세요!<br><b>20점 이상이면 쿠폰을 드려요.</b></p>
+      <button id="startBtn">시작하기</button>
+    </div>
+  </div>
+
+<script>
+  const GAME_SECONDS = 30;
+  const COUPON_SCORE = 20;
+  const COUPON_TEXT = '구절판 한 칸 무료';
+  const board = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const timeEl = document.getElementById('time');
+  const overlay = document.getElementById('overlay');
+  const titleEl = document.getElementById('title');
+  const msgEl = document.getElementById('msg');
+  const startBtn = document.getElementById('startBtn');
+  const couponEl = document.getElementById('coupon');
+  const cardChar = document.getElementById('cardChar');
+
+  // 밤톨이: 밤알 몸통 + 베이지 띠 + 작은 초승달 + 점 눈 + 볼터치 (팔 없음)
+  const BAMTORI_SVG = `
+    <svg viewBox="-70 -74 140 148" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <path d="M0 -70 C20 -62 66 -30 64 18 C62 56 30 70 0 70 C-30 70 -62 56 -64 18 C-66 -30 -20 -62 0 -70 Z" fill="#8f5a3c"/>
+      <path d="M-62 30 Q0 48 62 30 C58 58 30 70 0 70 C-30 70 -58 58 -62 30 Z" fill="#e9d2a8"/>
+      <g fill="#c9ad80"><circle cx="-30" cy="50" r="2"/><circle cx="-10" cy="58" r="2"/><circle cx="12" cy="56" r="2"/><circle cx="32" cy="48" r="2"/><circle cx="0" cy="44" r="2"/></g>
+      <path d="M-38 -30 Q-46 -12 -44 2" fill="none" stroke="#b47a55" stroke-width="5" stroke-linecap="round"/>
+      <path d="M4 -54.3 A11 11 0 1 0 4 -33.7 A10.3 10.3 0 0 1 4 -54.3 Z" fill="#f2d488"/>
+      <g class="face-normal">
+        <circle cx="-20" cy="6" r="7" fill="#2f2b28"/><circle cx="20" cy="6" r="7" fill="#2f2b28"/>
+        <circle cx="-18" cy="3" r="2.2" fill="#fff"/><circle cx="22" cy="3" r="2.2" fill="#fff"/>
+        <ellipse cx="-34" cy="20" rx="8" ry="5" fill="#c86b4a" opacity=".8"/><ellipse cx="34" cy="20" rx="8" ry="5" fill="#c86b4a" opacity=".8"/>
+        <path d="M-6 18 Q0 24 6 18" fill="none" stroke="#2f2b28" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g class="face-hit">
+        <path d="M-28 0 L-16 6 L-28 12 M28 0 L16 6 L28 12" fill="none" stroke="#2f2b28" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="-36" cy="22" rx="9" ry="6" fill="#c86b4a"/><ellipse cx="36" cy="22" rx="9" ry="6" fill="#c86b4a"/>
+        <ellipse cx="0" cy="24" rx="7" ry="9" fill="#2f2b28"/>
+      </g>
+      <g class="spark" fill="#f2d488">
+        <path d="M-60 -50 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
+        <path d="M58 -40 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z"/>
+      </g>
+    </svg>`;
+
+  document.getElementById('cardChar').innerHTML = BAMTORI_SVG;
+
+  // 밤하늘: 반짝이는 별과 반짝이 모양 별
+  const sky = document.getElementById('sky');
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('i');
+    s.className = 'star';
+    const size = 1.5 + Math.random() * 2.5;
+    s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*70}%;--d:${(2+Math.random()*3).toFixed(1)}s;--delay:${(-Math.random()*5).toFixed(1)}s`;
+    sky.appendChild(s);
+  }
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.innerHTML = '<svg viewBox="0 0 12 12"><path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8 Z" fill="#f2d488"/></svg>';
+    s.style.cssText = `left:${Math.random()*95}%;top:${Math.random()*65}%;--d:${(2.5+Math.random()*3).toFixed(1)}s;--delay:${(-Math.random()*5).toFixed(1)}s`;
+    sky.appendChild(s);
+  }
+
+  // ===== 소리: 파일 없이 브라우저에서 직접 만드는 효과음과 배경음악 =====
+  let ac = null, master = null, bgmGain = null, sfxGain = null, bgmTimer = null, muted = false;
+  try { muted = localStorage.getItem('bamtori-muted') === '1'; } catch (e) {}
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.classList.toggle('muted', muted);
+
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ac.destination);
+    bgmGain = ac.createGain(); bgmGain.gain.value = 0.18; bgmGain.connect(master);
+    sfxGain = ac.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(master);
+  }
+  soundBtn.addEventListener('click', () => {
+    muted = !muted;
+    soundBtn.classList.toggle('muted', muted);
+    try { localStorage.setItem('bamtori-muted', muted ? '1' : '0'); } catch (e) {}
+    initAudio();
+    if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ac.currentTime, 0.02);
+  });
+
+  // 기본 소리 하나: 주파수, 길이, 파형, 크기
+  function tone(freq, start, dur, type = 'sine', vol = 0.5, out = sfxGain, slideTo = null) {
+    if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, start);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(out); o.start(start); o.stop(start + dur + 0.05);
+  }
+  const midi = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  // 효과음
+  const sfx = {
+    pop(n) { // 잡을 때 "뽁": 점수가 오를수록 음이 조금씩 높아짐
+      if (!ac) return; const t = ac.currentTime; const base = 520 + Math.min(n, 30) * 12;
+      tone(base, t, 0.09, 'sine', 0.6, sfxGain, base * 1.9);
+      tone(base * 2, t + 0.01, 0.06, 'triangle', 0.15);
+    },
+    tick() { if (!ac) return; tone(1400, ac.currentTime, 0.05, 'square', 0.08); },
+    start() { if (!ac) return; const t = ac.currentTime; [67, 72].forEach((m, i) => tone(midi(m), t + i * 0.1, 0.25, 'triangle', 0.35)); },
+    end() { if (!ac) return; const t = ac.currentTime; [76, 72, 67].forEach((m, i) => tone(midi(m), t + i * 0.14, 0.45, 'triangle', 0.35)); },
+    coupon() {
+      if (!ac) return; const t = ac.currentTime;
+      [67, 71, 74, 79].forEach((m, i) => tone(midi(m), t + i * 0.1, 0.5, 'triangle', 0.35));
+      [83, 86, 91].forEach((m, i) => tone(midi(m), t + 0.45 + i * 0.07, 0.6, 'sine', 0.2));
+    }
+  };
+
+  // 배경음악: 가야금처럼 뜯는 소리로 잔잔한 5음계 멜로디 반복 (96 BPM)
+  function pluck(m, t, vol = 0.5) {
+    const f = midi(m);
+    tone(f, t, 1.2, 'triangle', vol, bgmGain);
+    tone(f * 2, t, 0.5, 'sine', vol * 0.25, bgmGain);
+  }
+  const STEP = 60 / 96 / 2; // 8분음표
+  // 0은 쉼표. 솔 라 도 레 미 (G A C D E)
+  const MELODY = [67,0,69,72, 0,74,72,0, 69,0,67,69, 72,0,0,0,
+                  74,0,76,74, 0,72,69,0, 72,0,69,67, 64,0,0,0];
+  const BASS = [55, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 52, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0];
+  let step = 0, nextTime = 0;
+  function startBgm() {
+    if (!ac || bgmTimer) return;
+    step = 0; nextTime = ac.currentTime + 0.1;
+    bgmTimer = setInterval(() => {
+      while (nextTime < ac.currentTime + 0.2) {
+        const i = step % MELODY.length;
+        if (MELODY[i]) pluck(MELODY[i], nextTime, 0.45);
+        if (BASS[i]) pluck(BASS[i], nextTime, 0.35);
+        nextTime += STEP; step++;
+      }
+    }, 50);
+  }
+  function stopBgm() { clearInterval(bgmTimer); bgmTimer = null; }
+
+  // 구절판 칸 9개 만들기
+  const holes = [];
+  for (let i = 0; i < 9; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.innerHTML = `<div class="clip"><div class="mole">${BAMTORI_SVG}</div></div>`;
+    hole.querySelector('.mole').addEventListener('pointerdown', (e) => { e.preventDefault(); whack(hole); });
+    board.appendChild(hole);
+    holes.push(hole);
+  }
+
+  let score = 0, timeLeft = GAME_SECONDS, playing = false;
+  let timerId = null, popId = null;
+
+  function whack(hole) {
+    if (!playing || !hole.classList.contains('up') || hole.classList.contains('hit')) return;
+    score++;
+    scoreEl.textContent = score;
+    sfx.pop(score);
+    hole.classList.add('hit');
+    if (navigator.vibrate) navigator.vibrate(30);
+    setTimeout(() => hole.classList.remove('up', 'hit'), 220);
+  }
+
+  function popUp() {
+    if (!playing) return;
+    const free = holes.filter(h => !h.classList.contains('up'));
+    if (free.length) {
+      const hole = free[Math.floor(Math.random() * free.length)];
+      hole.classList.add('up');
+      // 시간이 지날수록 조금씩 빨라짐
+      const stay = Math.max(450, 1000 - (GAME_SECONDS - timeLeft) * 18);
+      setTimeout(() => { if (!hole.classList.contains('hit')) hole.classList.remove('up'); }, stay);
+    }
+    popId = setTimeout(popUp, 350 + Math.random() * 450);
+  }
+
+  function startGame() {
+    initAudio(); sfx.start(); startBgm();
+    score = 0; timeLeft = GAME_SECONDS; playing = true;
+    scoreEl.textContent = score; timeEl.textContent = timeLeft;
+    holes.forEach(h => h.classList.remove('up', 'hit'));
+    overlay.classList.add('hidden');
+    timerId = setInterval(() => {
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if (timeLeft > 0 && timeLeft <= 5) sfx.tick();
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+    popUp();
+  }
+
+  function endGame() {
+    playing = false;
+    clearInterval(timerId); clearTimeout(popId);
+    stopBgm();
+    holes.forEach(h => h.classList.remove('up', 'hit'));
+    if (score >= COUPON_SCORE) {
+      // 20점 이상: 쿠폰 화면
+      cardChar.querySelector('.face-normal').style.display = 'none';
+      cardChar.querySelector('.face-hit').style.display = 'inline';
+      cardChar.querySelector('.spark').style.display = 'inline';
+      titleEl.textContent = '쿠폰 당첨!';
+      sfx.coupon();
+      const code = 'BAM-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      couponEl.innerHTML = `<small>밤참상회 쿠폰</small><strong>${COUPON_TEXT}</strong><span class="code">${code}</span>`;
+      couponEl.classList.remove('hidden');
+      msgEl.innerHTML = `밤톨이를 <b>${score}마리</b> 잡았어요!`;
+    } else {
+      // 20점 미만: 아쉬움 화면
+      cardChar.querySelector('.face-normal').style.display = '';
+      cardChar.querySelector('.face-hit').style.display = '';
+      cardChar.querySelector('.spark').style.display = '';
+      titleEl.textContent = '게임 끝!';
+      sfx.end();
+      couponEl.classList.add('hidden');
+      msgEl.innerHTML = `내 점수는 <b>${score}점</b>이에요.<br>${COUPON_SCORE - score}점만 더 받으면 쿠폰이에요!`;
+    }
+    startBtn.textContent = '다시 하기';
+    overlay.classList.remove('hidden');
+  }
+
+  startBtn.addEventListener('click', startGame);
+</script>
+</body>
+</html>
